@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HerStyle BD — আভিজাত্য ও আধুনিকতার অনন্য ফ্যাশন</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+    body { background: #f7f7f9; color: #222; line-height: 1.5; }
+    header { background: #18181b; color: #fff; padding: 16px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .brand h1 { font-size: 22px; color: #f59e0b; }
+    .brand p { font-size: 13px; color: #e4e4e7; }
+    .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    button { cursor: pointer; border: none; border-radius: 6px; padding: 9px 14px; font-size: 14px; font-weight: 600; transition: 0.2s; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: #f59e0b; color: #111; }
+    .btn-primary:hover:not(:disabled) { background: #d97706; }
+    .btn-dark { background: #27272a; color: #fff; border: 1px solid #52525b; }
+    .btn-dark:hover:not(:disabled) { background: #3f3f46; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #15803d; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+    .btn-outline { background: #fff; color: #18181b; border: 1px solid #d4d4d8; }
+    .btn-outline:hover:not(:disabled) { background: #f4f4f5; }
+    .btn-outline.active { background: #18181b; color: #fff; border-color: #18181b; }
+    .container { max-width: 1180px; margin: 24px auto; padding: 0 16px; }
+    .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
+    .product-item { background: #fff; border: 1px solid #e4e4e7; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+    .product-item img { width: 100%; height: 220px; object-fit: cover; border-radius: 8px; background: #eee; }
+    .price { font-size: 17px; font-weight: bold; color: #b45309; }
+    .meta { font-size: 12px; color: #52525b; }
+    .color-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .color-chip { font-size: 12px; padding: 4px 8px; border-radius: 999px; border: 1px solid #d4d4d8; background: #fafafa; cursor: pointer; }
+    .color-chip.selected { background: #fef3c7; border-color: #d97706; color: #92400e; font-weight: 700; }
+    .item-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+    .item-actions button { flex: 1; min-width: 90px; }
+
+    /* Multi-product order cart box */
+    .cart-panel { background: #fff; border: 1px solid #e4e4e7; border-radius: 10px; padding: 16px; margin-bottom: 20px; display: none; }
+    .cart-panel.active { display: block; }
+    .cart-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f4f4f5; font-size: 14px; }
+    .qty-box { display: inline-flex; align-items: center; gap: 6px; }
+    .qty-box button { padding: 3px 9px; font-size: 13px; }
+
+    /* Modal & Admin Panels */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; padding: 16px; z-index: 100; }
+    .modal-backdrop.active { display: flex; }
+    .modal-box { background: #fff; border-radius: 10px; width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto; padding: 20px; position: relative; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid #e4e4e7; padding-bottom: 10px; }
+    .close-btn { background: #ef4444; color: #fff; padding: 5px 10px; font-size: 13px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 9px 10px; border: 1px solid #d4d4d8; border-radius: 6px; font-size: 14px; }
+    .color-slot { border: 1px solid #e4e4e7; background: #fafafa; border-radius: 8px; padding: 10px; margin-bottom: 8px; display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 8px; align-items: center; }
+    @media (max-width: 600px) {
+      .color-slot { grid-template-columns: 1fr; }
+    }
+    .admin-panel { background: #fff; border: 2px solid #f59e0b; border-radius: 10px; padding: 18px; margin-bottom: 24px; display: none; }
+    .admin-panel.active { display: block; }
+    .admin-prod-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 10px; border: 1px solid #e4e4e7; border-radius: 8px; margin-bottom: 8px; background: #fcfcfc; }
+    .status-msg { padding: 10px 12px; border-radius: 6px; margin-bottom: 14px; font-size: 14px; display: none; }
+    .status-msg.ok { display: block; background: #dcfce7; color: #166534; }
+    .status-msg.err { display: block; background: #fee2e2; color: #991b1b; }
+
+    /* Admin Orders Filter & Table */
+    .order-filter-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; background: #fafafa; border: 1px solid #e4e4e7; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+    .order-filter-field { display: flex; flex-direction: column; gap: 4px; }
+    .order-filter-field label { font-size: 12px; font-weight: 600; color: #3f3f46; }
+    .order-filter-field input, .order-filter-field select { padding: 7px 9px; border: 1px solid #d4d4d8; border-radius: 6px; font-size: 13px; background: #fff; }
+    .table-wrap { overflow-x: auto; border: 1px solid #e4e4e7; border-radius: 8px; }
+    .orders-table { width: 100%; min-width: 1040px; border-collapse: collapse; font-size: 13px; }
+    .orders-table th, .orders-table td { padding: 9px 10px; border-bottom: 1px solid #e4e4e7; text-align: left; vertical-align: top; }
+    .orders-table th { background: #fef3c7; font-weight: 700; white-space: nowrap; }
+    .orders-table td.addr { min-width: 200px; white-space: pre-wrap; word-break: break-word; }
+    .order-color-thumb { width: 54px; height: 54px; object-fit: cover; border-radius: 6px; border: 1px solid #d4d4d8; background: #f4f4f5; display: block; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 12px; font-weight: 600; }
+    .detail-row { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid #f4f4f5; font-size: 14px; }
+    .detail-row b { min-width: 150px; color: #52525b; }
+    .detail-row span { flex: 1; white-space: pre-wrap; word-break: break-word; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1>HerStyle BD</h1>
+      <p>আভিজাত্য ও আধুনিকতার অনন্য ফ্যাশন</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-primary" onclick="openMultiOrderModal()">
+        অর্ডার লিস্ট (<span id="cartCount">0</span>)
+      </button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="statusBox" class="status-msg"></div>
+
+    <!-- Admin Panel (#admin in URL) -->
+    <section id="adminPanel" class="admin-panel">
+      <div class="modal-header">
+        <h2 id="adminFormHeading">Admin Panel — নতুন প্রোডাক্ট যোগ করুন</h2>
+        <button type="button" class="close-btn" onclick="toggleAdminPanel()">বন্ধ করুন</button>
+      </div>
+      <form id="productForm" onsubmit="handleSaveProduct(event)">
+        <input type="hidden" id="editProductId" value="" />
+        <input type="hidden" id="existingImageUrl" value="" />
+        <div class="form-group">
+          <label>প্রোডাক্টের নাম *</label>
+          <input type="text" id="prodTitle" required placeholder="যেমন: প্রিমিয়াম কটন থ্রি-পিস" />
+        </div>
+        <div class="form-group">
+          <label>ক্যাটাগরি *</label>
+          <select id="prodCategory">
+            <option value="Women">Women</option>
+            <option value="Kids">Kids</option>
+            <option value="Men">Men</option>
+            <option value="Couples">Couples</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>দাম (টাকা) *</label>
+          <input type="number" id="prodPrice" required min="1" step="any" placeholder="যেমন: 1450" />
+        </div>
+        <div class="form-group">
+          <label>সাইজসমূহ (কমা দিয়ে লিখুন)</label>
+          <input type="text" id="prodSizes" value="S, M, L, XL" />
+        </div>
+        <div class="form-group">
+          <label>মেইন ছবি আপলোড করুন (Supabase Storage: product-images)</label>
+          <input type="file" id="prodImageFile" accept="image/*" />
+          <div class="meta" id="existingImageNote" style="margin-top:4px;"></div>
+        </div>
+        <div class="form-group">
+          <label>একই আইটেমের কালারসমূহ (সর্বোচ্চ ১০টি কালার — নাম ও ছবি ফাইল/লিংক)</label>
+          <div id="colorSlotsContainer"></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+            <button type="button" class="btn-outline" id="addColorBtn" onclick="addColorSlot()">+ কালার যোগ করুন (ম্যাক্স ১০)</button>
+            <button type="button" class="btn-outline" id="fillTenColorsBtn" onclick="addUpToTenColorSlots()">১০টি কালার স্লট তৈরি করুন</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>বিস্তারিত বিবরণ (Details)</label>
+          <textarea id="prodDescription" rows="3" placeholder="কাপড়ের মান, সাইজ গাইড ও অন্যান্য বিস্তারিত তথ্য..."></textarea>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="submit" class="btn-success" id="saveProdBtn">Save Product</button>
+          <button type="button" class="btn-outline" onclick="resetProductForm()">ফর্ম ক্লিয়ার করুন</button>
+        </div>
+        <div id="adminMsg" class="status-msg" style="margin-top: 12px; margin-bottom: 0;"></div>
+      </form>
+
+      <hr style="margin: 22px 0 16px; border: none; border-top: 1px solid #e4e4e7;" />
+
+      <div class="modal-header">
+        <h3>সেভ করা প্রোডাক্ট ম্যানেজ করুন</h3>
+        <button type="button" class="btn-outline" onclick="loadProducts()">রিফ্রেশ করুন</button>
+      </div>
+      <div id="adminProductsList"></div>
+
+      <hr style="margin: 22px 0 16px; border: none; border-top: 1px solid #e4e4e7;" />
+
+      <div class="modal-header">
+        <h2>অর্ডার তালিকা</h2>
+        <button type="button" class="btn-outline" onclick="loadOrders()">রিফ্রেশ করুন</button>
+      </div>
+
+      <div class="order-filter-bar">
+        <div class="order-filter-field">
+          <label for="orderFromDate">শুরুর তারিখ</label>
+          <input type="date" id="orderFromDate" onchange="renderOrders()" />
+        </div>
+        <div class="order-filter-field">
+          <label for="orderToDate">শেষের তারিখ</label>
+          <input type="date" id="orderToDate" onchange="renderOrders()" />
+        </div>
+        <div class="order-filter-field">
+          <label for="orderStatusFilter">স্ট্যাটাস</label>
+          <select id="orderStatusFilter" onchange="renderOrders()">
+            <option value="ALL">সব স্ট্যাটাস</option>
+            <option value="Pending">Pending</option>
+            <option value="Confirmed">Confirmed</option>
+            <option value="Delivered">Delivered</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </div>
+        <button type="button" class="btn-outline" onclick="resetOrderFilters()">তারিখ ফিল্টার রিসেট</button>
+      </div>
+
+      <div id="ordersMsg" class="status-msg"></div>
+      <div class="table-wrap">
+        <table class="orders-table">
+          <thead>
+            <tr>
+              <th>তারিখ</th>
+              <th>কালারের ছবি</th>
+              <th>কাস্টমার</th>
+              <th>মোবাইল</th>
+              <th>সম্পূর্ণ ঠিকানা</th>
+              <th>অর্ডারকৃত আইটেম</th>
+              <th>মোট</th>
+              <th>স্ট্যাটাস</th>
+              <th>অ্যাকশন</th>
+            </tr>
+          </thead>
+          <tbody id="ordersBody">
+            <tr><td colspan="9">অর্ডার লোড হচ্ছে...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Multi-product order summary box -->
+    <div id="cartSummaryPanel" class="cart-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
+        <strong>একাধিক প্রোডাক্ট অর্ডার লিস্ট (সর্বোচ্চ ১০টি ভিন্ন আইটেম):</strong>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-outline" onclick="clearCartItems()">লিস্ট খালি করুন</button>
+          <button type="button" class="btn-primary" onclick="openMultiOrderModal()">এই লিস্ট দিয়ে অর্ডার করুন</button>
+        </div>
+      </div>
+      <div id="cartItemsContainer"></div>
+    </div>
+
+    <div class="toolbar">
+      <div class="filters">
+        <button type="button" class="btn-outline active" id="cat-All" onclick="filterCategory('All')">All</button>
+        <button type="button" class="btn-outline" id="cat-Women" onclick="filterCategory('Women')">Women</button>
+        <button type="button" class="btn-outline" id="cat-Kids" onclick="filterCategory('Kids')">Kids</button>
+        <button type="button" class="btn-outline" id="cat-Men" onclick="filterCategory('Men')">Men</button>
+        <button type="button" class="btn-outline" id="cat-Couples" onclick="filterCategory('Couples')">Couples</button>
+      </div>
+      <button type="button" class="btn-outline" onclick="loadProducts()">রিফ্রেশ করুন</button>
+    </div>
+
+    <div id="productsGrid" class="grid">
+      <p>প্রোডাক্ট লোড হচ্ছে...</p>
+    </div>
+  </div>
+
+  <!-- Details Modal -->
+  <div id="detailsModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="detailsTitle">Product Details</h3>
+        <button type="button" class="close-btn" onclick="closeModal('detailsModal')">X</button>
+      </div>
+      <div id="detailsBody"></div>
+    </div>
+  </div>
+
+  <!-- Multi-Product Order Modal -->
+  <div id="orderModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Order / Purchase — Cash on Delivery</h3>
+        <button type="button" class="close-btn" onclick="closeModal('orderModal')">X</button>
+      </div>
+      <form id="orderForm" onsubmit="handleSubmitOrder(event)">
+        <div id="orderLinesContainer" style="margin-bottom:14px;"></div>
+
+        <div class="form-group">
+          <label>অর্ডার লিস্টে আরও প্রোডাক্ট অ্যাড করুন (একসাথে একাধিক প্রোডাক্ট)</label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <select id="quickAddProductSelect" style="flex:1; min-width:200px;"></select>
+            <button type="button" class="btn-outline" onclick="quickAddSelectedProductToOrder()">+ লিস্টে যোগ করুন</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>কাস্টমারের নাম *</label>
+          <input type="text" id="custName" required placeholder="আপনার পূর্ণ নাম" />
+        </div>
+        <div class="form-group">
+          <label>মোবাইল নম্বর *</label>
+          <input type="tel" id="custPhone" required placeholder="01XXXXXXXXX" />
+        </div>
+        <div class="form-group">
+          <label>ডেলিভারি এলাকা *</label>
+          <select id="deliveryArea" onchange="updateOrderTotal()">
+            <option value="70">ঢাকার ভেতরে (ডেলিভারি চার্জ ৭০ টাকা)</option>
+            <option value="120">ঢাকার বাইরে (ডেলিভারি চার্জ ১২০ টাকা)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>সম্পূর্ণ ঠিকানা *</label>
+          <textarea id="custAddress" rows="2" required placeholder="বাড়ি/রোড/এলাকা/জেলা"></textarea>
+        </div>
+        <p id="orderTotalText" style
